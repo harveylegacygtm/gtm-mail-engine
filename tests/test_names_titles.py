@@ -6,39 +6,39 @@ from engine import names, titles
 
 class TestNameCleaning:
     @pytest.mark.parametrize('raw,clean,given', [
-        ('Paul Sydlansky, CFP®', 'Paul Sydlansky', 'Paul'),
-        ('Ira Ravitz, AIF®, CIMA®', 'Ira Ravitz', 'Ira'),
-        ('Daniel Heyman, CFA, CPA/PFS', 'Daniel Heyman', 'Daniel'),
-        ('Jeff Fishman, JD, PFP', 'Jeff Fishman', 'Jeff'),
-        ('Christian Cordoba, CFP, RFC, CFS', 'Christian Cordoba', 'Christian'),
-        ('William "David" Tobin', 'William David Tobin', 'William'),
-        ('Eric T. Strong, CFP®', 'Eric T. Strong', 'Eric'),
+        ('Dana Whitfield, CFP®', 'Dana Whitfield', 'Dana'),
+        ('Nadia Karim, AIF®, CIMA®', 'Nadia Karim', 'Nadia'),
+        ('Owen Marsh, CFA, CPA/PFS', 'Owen Marsh', 'Owen'),
+        ('Tomas Reed, JD, PFP', 'Tomas Reed', 'Tomas'),
+        ('Marcus Delgado, CFP, RFC, CFS', 'Marcus Delgado', 'Marcus'),
+        ('Robert "Bobby" Feldman', 'Robert Bobby Feldman', 'Robert'),
+        ('Alan T. Brooks, CFP®', 'Alan T. Brooks', 'Alan'),
     ])
     def test_credentials_after_a_comma(self, raw, clean, given):
         assert names.clean_name(raw) == clean
         assert names.first_name(raw) == given
 
     @pytest.mark.parametrize('raw,clean', [
-        ('John P. Napolitano CFP', 'John P. Napolitano'),
-        ('Alan R Mollot CLU', 'Alan R Mollot'),
-        ('Joel Kaplowitz CFP', 'Joel Kaplowitz'),
+        ('Michael P. Trent CFP', 'Michael P. Trent'),
+        ('David R Salter CLU', 'David R Salter'),
+        ('Simon Ward CFP', 'Simon Ward'),
     ])
     def test_credentials_with_no_comma(self, raw, clean):
         """A comma-split alone leaves these behind."""
         assert names.clean_name(raw) == clean
 
     def test_trailing_initial_keeps_its_period(self):
-        assert names.clean_name('Keith A.') == 'Keith A.'
-        assert names.first_name('Keith A.') == 'Keith'
+        assert names.clean_name('Nolan B.') == 'Nolan B.'
+        assert names.first_name('Nolan B.') == 'Nolan'
 
     def test_incomplete_names_are_flagged_not_dropped(self):
-        assert names.name_is_incomplete('Keith A.')
-        assert not names.name_is_incomplete('Keith Anderson')
+        assert names.name_is_incomplete('Nolan B.')
+        assert not names.name_is_incomplete('Nolan Barrett')
 
 
 class TestLastFirstDetection:
     def test_credentials_export_is_not_mistaken_for_last_first(self):
-        sample = ['Scott Shagrin, CFP', 'Ira Ravitz, AIF', 'Lisa West, ChFC']
+        sample = ['Grace Oduya, CFP', 'Nadia Karim, AIF', 'Tessa Lund, ChFC']
         assert not names.looks_like_last_first(sample)
 
     def test_a_real_last_first_export_is_detected(self):
@@ -50,26 +50,26 @@ class TestLastFirstDetection:
 class TestProfileUrls:
     def test_matching_slug_is_accepted(self):
         assert names.profile_url_matches(
-            'https://www.linkedin.com/in/lance-kinsey-5020393b/',
-            'Lance Kinsey') is True
+            'https://www.linkedin.com/in/victor-hale-5020393b/',
+            'Victor Hale') is True
 
     def test_colleague_slug_is_rejected(self):
         """A wrong profile is worse than none."""
         assert names.profile_url_matches(
-            'https://www.linkedin.com/in/lance-kinsey-5020393b/',
-            'Eric Pilas') is False
+            'https://www.linkedin.com/in/victor-hale-5020393b/',
+            'Rachel Moore') is False
 
     def test_vanity_handle_is_not_called_a_mismatch(self):
         """'/in/fluentfinancial' is legitimately that person's own profile."""
         assert names.profile_url_matches(
             'https://www.linkedin.com/in/fluentfinancial/',
-            'Mitch Kramer') is None
+            'Julia Vance') is None
 
     def test_search_redirect_is_unwrapped(self):
         wrapped = ('https://www.google.com/url?sa=t&url=https://www.linkedin.com'
-                   '/in/krishan-mehta-76958627&ved=abc')
+                   '/in/arun-patel-76958627&ved=abc')
         assert names.unwrap_redirect(wrapped).endswith(
-            '/in/krishan-mehta-76958627')
+            '/in/arun-patel-76958627')
 
 
 class TestTitleRanking:
@@ -122,14 +122,14 @@ class TestRankingKeepsRowsIntact:
         producing a row where every field is real but the combination is
         fiction."""
         contacts = [
-            {'name': 'Eric Pilas', 'title': 'VP Sales & Marketing',
+            {'name': 'Rachel Moore', 'title': 'VP Sales & Marketing',
              'linkedin': ''},
-            {'name': 'Lance Kinsey', 'title': 'VP Sales - Industrial OEM',
-             'linkedin': 'https://linkedin.com/in/lance-kinsey'},
+            {'name': 'Victor Hale', 'title': 'VP Sales - Industrial OEM',
+             'linkedin': 'https://linkedin.com/in/victor-hale'},
         ]
         winner = titles.rank(contacts, 'VP of Sales')[0]
-        assert winner['name'] == 'Eric Pilas'
-        assert winner['linkedin'] == ''      # not Lance's URL
+        assert winner['name'] == 'Rachel Moore'
+        assert winner['linkedin'] == ''      # not Victor's URL
 
     def test_ranking_is_deterministic(self):
         contacts = [{'name': 'B Person', 'title': 'VP of Sales'},

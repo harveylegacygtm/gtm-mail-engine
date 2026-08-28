@@ -1,12 +1,12 @@
 """Turn a source's name field into something you can print on a mail piece.
 
 Exports carry names in shapes you cannot merge from directly:
-    'Paul Sydlansky, CFP(R)'      -> Paul Sydlansky   / Paul
-    'John P. Napolitano CFP'      -> John P. Napolitano / John
-    'William "David" Tobin'       -> William Tobin    / William
-    'Keith A.'                    -> Keith A.         / Keith   (flagged)
+    'Dana Whitfield, CFP(R)'   -> Dana Whitfield        / Dana
+    'Michael P. Trent CFP'     -> Michael P. Trent      / Michael
+    'Robert "Bobby" Feldman'   -> Robert Bobby Feldman  / Robert
+    'Nolan B.'                 -> Nolan B.              / Nolan   (flagged)
 
-Addressing someone as "Paul Sydlansky, CFP(R)" reads like a database dump.
+Addressing someone as "Dana Whitfield, CFP(R)" reads like a database dump.
 """
 from __future__ import annotations
 
@@ -49,7 +49,7 @@ def clean_name(raw: str) -> str:
         text = _CREDENTIAL_TAIL.sub('', text).strip(' ,.')
         text = _SUFFIX.sub('', text).strip(' ,.')
 
-    # keep a trailing initial punctuated: 'Keith A.' beats 'Keith A'
+    # keep a trailing initial punctuated: 'Nolan B.' beats 'Nolan B'
     return re.sub(r'\b([A-Z])$', r'\1.', text)
 
 
@@ -70,7 +70,7 @@ def last_name(raw: str) -> str:
 def name_is_incomplete(raw: str) -> bool:
     """True when only a first name and a last initial are present.
 
-    Deliverable to a business address, but 'Dear Keith A.' may not be what
+    Deliverable to a business address, but 'Dear Nolan B.' may not be what
     you want on a printed piece, so it is surfaced rather than hidden.
     """
     return bool(re.match(r'^\S+\s+[A-Z]\.$', clean_name(raw)))
