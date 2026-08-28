@@ -1,0 +1,152 @@
+# Copy this to campaign.yaml and edit it, or ask Claude to build one with you.
+#   python run.py check     validate this file, touch nothing
+#   python run.py build     produce the list
+
+campaign: hvac-contractors-q4
+
+# The number you intend to print. If the data supports fewer, the run says so
+# and does NOT pad the list.
+volume: 250
+volume_is: target          # target | ceiling
+
+
+# ---------------------------------------------------------------------------
+# Who counts as a fit. Describe targets by who THEY sell to or serve, not just
+# by industry -- that is what separates a filter from a category.
+# ---------------------------------------------------------------------------
+icp:
+  description: >
+    Companies that sell to local HVAC and plumbing contractors, and the
+    distributors serving them.
+  keep_if:
+    - contractors
+    - installers
+    - plumbers
+    - dealers
+    - distributors
+  drop_if:
+    - OEM
+    - semiconductor
+    - data center
+    - specifying engineers
+  # Optional. Rescues companies whose stated ICP is vague ("commercial and
+  # industrial entities") but whose product only reaches a building through
+  # the channel you are targeting.
+  product_signals:
+    - water heater
+    - furnace
+    - ductwork
+    - rooftop unit
+
+
+# ---------------------------------------------------------------------------
+# Who signs off on buying what you sell. This drives the whole contact ladder.
+# Sell lead generation -> a sales leader. Sell recruiting software -> HR.
+# ---------------------------------------------------------------------------
+buyer:
+  role: "VP of Sales, or the owner at a small company"
+  # Titles scoped to a geography or channel you are NOT targeting get pushed
+  # down. An "OEM Sales Director" is the wrong person for a contractor play.
+  penalize_scope:
+    - Canada
+    - EMEA
+    - APAC
+    - OEM
+
+
+geography:
+  countries: [US]
+  allow_us_office_of_foreign_parent: true
+
+
+# ---------------------------------------------------------------------------
+# Where the data comes from. Pick ONE mode.
+# ---------------------------------------------------------------------------
+source:
+  mode: manual                          # manual | api | cli
+  file: ./inbox/export.csv
+  provider_hint: apollo                 # optional, improves column detection
+
+# source:
+#   mode: api
+#   provider: apollo                    # apollo | google_places
+#   auth: env:APOLLO_API_KEY            # env var name, never a literal key
+#   filters:
+#     person_titles: [VP of Sales, Owner, President]
+#     organization_num_employees_ranges: ["10,200"]
+#     person_locations: [Texas, Oklahoma]
+
+# source:
+#   mode: cli
+#   command: "clay export --table hvac-tx --format csv --out {out}"
+
+
+# Only needed when auto-detection gets a column wrong. Every run prints the
+# mapping it used, so you will know.
+# columns:
+#   title: "Custom2"
+#   zip: "Postal Code"
+
+
+dedupe:
+  one_per: company           # company = one piece per firm
+                             # person  = mail every contact
+
+
+# ---------------------------------------------------------------------------
+# Do-not-mail. Checked BEFORE any enrichment spend.
+# ---------------------------------------------------------------------------
+suppression:
+  files:
+    - ./suppress/customers.csv
+  domains:
+    - acme.com
+  companies: []
+  emails: []
+  use_ledger: true           # skip anyone mailed on a previous run
+  cooldown_days: 180         # ...unless it was longer ago than this
+
+
+# ---------------------------------------------------------------------------
+# Personalization.
+#
+# THE RULE: an optional variable MUST declare a fallback. An unresolved
+# variable prints an empty gap on a piece you already paid for. A required
+# variable with no value holds the row instead.
+# ---------------------------------------------------------------------------
+variables:
+  - name: first_name
+    method: derived
+    required: true
+
+  - name: city
+    method: derived_from_zip     # the supplied City is often not the mail city
+    required: true
+
+  - name: recent_growth
+    question: "Any expansion, new hire, award or new location in 90 days?"
+    method: web_search           # answered by Claude via out/needs_research.csv
+    fallback: "your growth this year"
+    required: false
+
+  # - name: offer
+  #   method: static
+  #   value: "a free 30-day pilot"
+  #   required: true
+
+
+# ---------------------------------------------------------------------------
+# Your copy. Rendered against every row before anything ships -- the check
+# fails on unfilled tokens, empty gaps, doubled words and over-length lines.
+# ---------------------------------------------------------------------------
+copy:
+  headline: "{{first_name}}, {{city}} contractors are booking out 6 weeks"
+  body: >
+    We noticed {{recent_growth}} - here is how {{company}} can turn that
+    into booked jobs this quarter.
+  max_chars:
+    headline: 60
+    body: 320
+
+
+on_failure: hold             # hold | ship | stop

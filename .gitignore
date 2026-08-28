@@ -1,0 +1,19 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.DS_Store
+
+# your data never belongs in the repo
+inbox/*
+!inbox/.gitkeep
+suppress/*
+!suppress/.gitkeep
+out/*
+!out/.gitkeep
+ledger/*
+!ledger/.gitkeep
+campaign.yaml
+zipcity_cache.json
+.pytest_cache/
